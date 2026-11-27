@@ -17,7 +17,7 @@ import jakarta.validation.Valid;
 /** Pasarela de pago simulada. Requiere autenticacion. */
 @RestController
 @RequestMapping("/api/pedidos/{numero}/pago")
-@Tag(name = "6. Pago simulado",
+@Tag(name = "5. Pago simulado",
         description = "Simula la pasarela de un pedido en pago pendiente.")
 @SecurityRequirement(name = "bearerSupabase")
 public class PagoController {

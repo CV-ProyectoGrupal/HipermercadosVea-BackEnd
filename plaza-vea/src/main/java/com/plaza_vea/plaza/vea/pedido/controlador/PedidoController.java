@@ -26,7 +26,7 @@ import jakarta.validation.Valid;
 /** Pedidos. Requiere autenticacion (Bearer Supabase o cabecera dev). */
 @RestController
 @RequestMapping("/api/pedidos")
-@Tag(name = "5. Pedidos",
+@Tag(name = "4. Pedidos",
         description = "Crear pedido desde un carrito, mis pedidos y detalle por numero. "
                 + "Requiere autenticacion.")
 @SecurityRequirement(name = "bearerSupabase")

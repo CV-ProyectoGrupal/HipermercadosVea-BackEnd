@@ -34,7 +34,7 @@ import jakarta.validation.Valid;
  */
 @RestController
 @RequestMapping("/api/carritos")
-@Tag(name = "4. Carrito",
+@Tag(name = "3. Carrito",
         description = "Creacion, lineas, cupones y cotizacion. "
                 + "El carrito anonimo se identifica con la cabecera X-Carrito-Token.")
 public class CarritoController {
