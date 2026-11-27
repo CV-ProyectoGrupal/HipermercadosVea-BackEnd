@@ -15,9 +15,19 @@ import lombok.Setter;
 /**
  * Stock por SKU y tienda.
  *
- * <p>{@code cantidad_disponible} baja al reservar y sube al liberar;
- * {@code cantidad_reservada} hace lo contrario; la venta consume lo reservado.
- * Nunca se modifica leyendo y reescribiendo: siempre con UPDATE condicional.
+ * <p>Convencion (verificada contra los datos de ejemplo de la base):
+ * <ul>
+ *   <li>{@code cantidadDisponible} = unidades vendibles. Baja al reservar y
+ *       sube al liberar.</li>
+ *   <li>{@code cantidadReservada} = unidades comprometidas. Sube al reservar,
+ *       baja al liberar y al vender.</li>
+ *   <li>La venta NO toca el disponible: ya bajo al reservar.</li>
+ * </ul>
+ *
+ * <p>Por eso lo vendible es {@code cantidadDisponible}, no
+ * {@code disponible - reservada} (eso descontaria dos veces).
+ *
+ * <p>Nunca se modifica leyendo y reescribiendo: siempre con UPDATE condicional.
  */
 @Getter
 @Setter
