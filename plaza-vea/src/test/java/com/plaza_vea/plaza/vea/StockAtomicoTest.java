@@ -39,8 +39,8 @@ class StockAtomicoTest {
 		EnvLoader.load();
 	}
 
-	/** SKU 4 (Caja China) en tienda 1: 4 disponibles, 0 reservados. */
-	private static final Long SKU_CAJA_CHINA = 4L;
+	/** SKU de alta rotacion en tienda 1: usa el stock disponible real, no un valor fijo. */
+	private static final Long SKU_PRUEBA = 5L;
 	private static final Long TIENDA_1 = 1L;
 
 	/**
@@ -63,25 +63,25 @@ class StockAtomicoTest {
 	@Test
 	void reservarBajaDisponibleYSubeReservado() {
 		Carrito carrito = nuevoCarrito();
-		int libreAntes = stockRepository.libreEn(SKU_CAJA_CHINA, TIENDA_1);
+		int libreAntes = stockRepository.libreEn(SKU_PRUEBA, TIENDA_1);
 
-		stockService.reservarParaCarrito(carrito.getId(), SKU_CAJA_CHINA, TIENDA_1, 2, 2L);
+		stockService.reservarParaCarrito(carrito.getId(), SKU_PRUEBA, TIENDA_1, 2, 2L);
 
-		assertEquals(libreAntes - 2, stockRepository.libreEn(SKU_CAJA_CHINA, TIENDA_1),
+		assertEquals(libreAntes - 2, stockRepository.libreEn(SKU_PRUEBA, TIENDA_1),
 				"reservar debe bajar el stock libre");
 	}
 
 	@Test
 	void reservarMasDeLoDisponibleFallaConStockInsuficiente() {
 		Carrito carrito = nuevoCarrito();
-		int libre = stockRepository.libreEn(SKU_CAJA_CHINA, TIENDA_1);
+		int libre = stockRepository.libreEn(SKU_PRUEBA, TIENDA_1);
 
 		BusinessException ex = assertThrows(BusinessException.class,
-				() -> stockService.reservarParaCarrito(carrito.getId(), SKU_CAJA_CHINA,
+				() -> stockService.reservarParaCarrito(carrito.getId(), SKU_PRUEBA,
 						TIENDA_1, libre + 1, 2L));
 
 		assertEquals(ErrorCode.STOCK_INSUFICIENTE, ex.getErrorCode());
-		assertEquals(libre, stockRepository.libreEn(SKU_CAJA_CHINA, TIENDA_1),
+		assertEquals(libre, stockRepository.libreEn(SKU_PRUEBA, TIENDA_1),
 				"un intento fallido no debe alterar el stock");
 	}
 
@@ -89,7 +89,7 @@ class StockAtomicoTest {
 	void reservarDejaMovimientoYReservaActiva() {
 		Carrito carrito = nuevoCarrito();
 
-		stockService.reservarParaCarrito(carrito.getId(), SKU_CAJA_CHINA, TIENDA_1, 1, 2L);
+		stockService.reservarParaCarrito(carrito.getId(), SKU_PRUEBA, TIENDA_1, 1, 2L);
 
 		List<ReservaStock> reservas = reservaStockRepository
 				.findByCarritoIdAndEstado(carrito.getId(), ReservaStock.ESTADO_ACTIVA);
@@ -107,16 +107,16 @@ class StockAtomicoTest {
 	@Test
 	void cambiarCantidadAjustaLaDiferencia() {
 		Carrito carrito = nuevoCarrito();
-		stockService.reservarParaCarrito(carrito.getId(), SKU_CAJA_CHINA, TIENDA_1, 1, 2L);
-		int libreConUno = stockRepository.libreEn(SKU_CAJA_CHINA, TIENDA_1);
+		stockService.reservarParaCarrito(carrito.getId(), SKU_PRUEBA, TIENDA_1, 1, 2L);
+		int libreConUno = stockRepository.libreEn(SKU_PRUEBA, TIENDA_1);
 
 		// Subir a 3 debe reservar 2 mas.
-		stockService.reservarParaCarrito(carrito.getId(), SKU_CAJA_CHINA, TIENDA_1, 3, 2L);
-		assertEquals(libreConUno - 2, stockRepository.libreEn(SKU_CAJA_CHINA, TIENDA_1));
+		stockService.reservarParaCarrito(carrito.getId(), SKU_PRUEBA, TIENDA_1, 3, 2L);
+		assertEquals(libreConUno - 2, stockRepository.libreEn(SKU_PRUEBA, TIENDA_1));
 
 		// Bajar a 1 debe liberar 2.
-		stockService.reservarParaCarrito(carrito.getId(), SKU_CAJA_CHINA, TIENDA_1, 1, 2L);
-		assertEquals(libreConUno, stockRepository.libreEn(SKU_CAJA_CHINA, TIENDA_1));
+		stockService.reservarParaCarrito(carrito.getId(), SKU_PRUEBA, TIENDA_1, 1, 2L);
+		assertEquals(libreConUno, stockRepository.libreEn(SKU_PRUEBA, TIENDA_1));
 
 		List<ReservaStock> reservas = reservaStockRepository
 				.findByCarritoIdAndEstado(carrito.getId(), ReservaStock.ESTADO_ACTIVA);
@@ -127,12 +127,12 @@ class StockAtomicoTest {
 	@Test
 	void liberarCarritoDevuelveElStock() {
 		Carrito carrito = nuevoCarrito();
-		int libreAntes = stockRepository.libreEn(SKU_CAJA_CHINA, TIENDA_1);
-		stockService.reservarParaCarrito(carrito.getId(), SKU_CAJA_CHINA, TIENDA_1, 2, 2L);
+		int libreAntes = stockRepository.libreEn(SKU_PRUEBA, TIENDA_1);
+		stockService.reservarParaCarrito(carrito.getId(), SKU_PRUEBA, TIENDA_1, 2, 2L);
 
 		stockService.liberarCarrito(carrito.getId());
 
-		assertEquals(libreAntes, stockRepository.libreEn(SKU_CAJA_CHINA, TIENDA_1),
+		assertEquals(libreAntes, stockRepository.libreEn(SKU_PRUEBA, TIENDA_1),
 				"liberar debe devolver exactamente lo reservado");
 		assertTrue(reservaStockRepository
 				.findByCarritoIdAndEstado(carrito.getId(), ReservaStock.ESTADO_ACTIVA).isEmpty());
@@ -145,17 +145,17 @@ class StockAtomicoTest {
 	@Test
 	void consumirVentaBajaSoloLoReservado() {
 		Carrito carrito = nuevoCarrito();
-		stockService.reservarParaCarrito(carrito.getId(), SKU_CAJA_CHINA, TIENDA_1, 2, 2L);
+		stockService.reservarParaCarrito(carrito.getId(), SKU_PRUEBA, TIENDA_1, 2, 2L);
 		Long pedidoId = PEDIDO_EXISTENTE;
 		stockService.confirmarParaPedido(carrito.getId(), pedidoId);
 
-		var stockAntes = stockRepository.findBySkuIdAndTiendaId(SKU_CAJA_CHINA, TIENDA_1).orElseThrow();
+		var stockAntes = stockRepository.findBySkuIdAndTiendaId(SKU_PRUEBA, TIENDA_1).orElseThrow();
 		int disponibleAntes = stockAntes.getCantidadDisponible();
 		int reservadoAntes = stockAntes.getCantidadReservada();
 
-		stockService.consumirVenta(SKU_CAJA_CHINA, TIENDA_1, 2, pedidoId);
+		stockService.consumirVenta(SKU_PRUEBA, TIENDA_1, 2, pedidoId);
 
-		var despues = stockRepository.findBySkuIdAndTiendaId(SKU_CAJA_CHINA, TIENDA_1).orElseThrow();
+		var despues = stockRepository.findBySkuIdAndTiendaId(SKU_PRUEBA, TIENDA_1).orElseThrow();
 		assertEquals(disponibleAntes, despues.getCantidadDisponible(),
 				"la venta no toca el disponible: ya bajo al reservar");
 		assertEquals(reservadoAntes - 2, despues.getCantidadReservada());
@@ -165,8 +165,8 @@ class StockAtomicoTest {
 	@Test
 	void confirmarParaPedidoLigaReservasAlPedido() {
 		Carrito carrito = nuevoCarrito();
-		stockService.reservarParaCarrito(carrito.getId(), SKU_CAJA_CHINA, TIENDA_1, 2, 2L);
-		int libreConReserva = stockRepository.libreEn(SKU_CAJA_CHINA, TIENDA_1);
+		stockService.reservarParaCarrito(carrito.getId(), SKU_PRUEBA, TIENDA_1, 2, 2L);
+		int libreConReserva = stockRepository.libreEn(SKU_PRUEBA, TIENDA_1);
 
 		// Guardo el id de MI reserva antes de confirmar: el pedido de prueba ya
 		// tiene reservas ajenas y no puedo contar por pedido.
@@ -176,7 +176,7 @@ class StockAtomicoTest {
 
 		stockService.confirmarParaPedido(carrito.getId(), PEDIDO_EXISTENTE);
 
-		assertEquals(libreConReserva, stockRepository.libreEn(SKU_CAJA_CHINA, TIENDA_1),
+		assertEquals(libreConReserva, stockRepository.libreEn(SKU_PRUEBA, TIENDA_1),
 				"confirmar no mueve stock: sigue reservado hasta el pago");
 		assertTrue(reservaStockRepository
 				.findByCarritoIdAndEstado(carrito.getId(), ReservaStock.ESTADO_ACTIVA).isEmpty(),

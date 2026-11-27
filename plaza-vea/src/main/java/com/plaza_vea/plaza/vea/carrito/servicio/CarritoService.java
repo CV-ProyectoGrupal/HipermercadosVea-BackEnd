@@ -130,8 +130,8 @@ public class CarritoService {
 
     /** Agrega o actualiza la cantidad de un SKU. Reserva stock con vencimiento. */
     @Transactional
-    public CarritoDto agregarLinea(Long carritoId, Long skuId, int cantidad, UUID token) {
-        Carrito carrito = exigirActivo(carritoId, token);
+    public CarritoDto agregarLinea(Long carritoId, Long skuId, int cantidad, UUID token, Long clienteId) {
+        Carrito carrito = exigirActivo(carritoId, token, clienteId);
         validarSku(skuId);
         validarModalidad(skuId, carrito);
         validarLimiteExpress(carrito, cantidadParaAgregar(carrito, skuId, cantidad));
@@ -141,13 +141,13 @@ public class CarritoService {
 
         guardarLinea(carrito, skuId, cantidad);
         carritoRepository.save(actualizar(carrito));
-        return ver(carritoId, token);
+        return ver(carritoId, token, clienteId);
     }
 
     /** Cambia la cantidad de una linea existente. */
     @Transactional
-    public CarritoDto cambiarCantidad(Long carritoId, Long skuId, int cantidad, UUID token) {
-        Carrito carrito = exigirActivo(carritoId, token);
+    public CarritoDto cambiarCantidad(Long carritoId, Long skuId, int cantidad, UUID token, Long clienteId) {
+        Carrito carrito = exigirActivo(carritoId, token, clienteId);
         exigirLinea(carritoId, skuId);
         validarSku(skuId);
         validarModalidad(skuId, carrito);
@@ -158,13 +158,13 @@ public class CarritoService {
 
         guardarLinea(carrito, skuId, cantidad);
         carritoRepository.save(actualizar(carrito));
-        return ver(carritoId, token);
+        return ver(carritoId, token, clienteId);
     }
 
     /** Quita una linea y libera su reserva. */
     @Transactional
-    public CarritoDto quitarLinea(Long carritoId, Long skuId, UUID token) {
-        Carrito carrito = exigirActivo(carritoId, token);
+    public CarritoDto quitarLinea(Long carritoId, Long skuId, UUID token, Long clienteId) {
+        Carrito carrito = exigirActivo(carritoId, token, clienteId);
         CarritoLinea linea = exigirLinea(carritoId, skuId);
 
         carritoLineaRepository.delete(linea);
@@ -172,7 +172,7 @@ public class CarritoService {
         stockService.reservarParaCarrito(carritoId, skuId, carrito.getTiendaId(),
                 0, carrito.getNegocioId());
 
-        return ver(carritoId, token);
+        return ver(carritoId, token, clienteId);
     }
 
     // ------------------------------------------------------------------
@@ -180,8 +180,8 @@ public class CarritoService {
     // ------------------------------------------------------------------
 
     @Transactional
-    public CarritoDto aplicarCupon(Long carritoId, String codigo, UUID token) {
-        Carrito carrito = exigirActivo(carritoId, token);
+    public CarritoDto aplicarCupon(Long carritoId, String codigo, UUID token, Long clienteId) {
+        Carrito carrito = exigirActivo(carritoId, token, clienteId);
         Cupon cupon = cuponRepository.findByCodigoIgnoreCase(codigo)
                 .orElseThrow(() -> new BusinessException(ErrorCode.CUPON_NO_ENCONTRADO, codigo));
 
@@ -195,21 +195,21 @@ public class CarritoService {
 
         if (carritoCuponRepository.findByCarritoId(carritoId).stream()
                 .anyMatch(c -> c.getCuponId().equals(cupon.getId()))) {
-            return ver(carritoId, token); // ya estaba aplicado
+            return ver(carritoId, token, clienteId); // ya estaba aplicado
         }
         carritoCuponRepository.save(new CarritoCupon(carritoId, cupon.getId()));
-        return ver(carritoId, token);
+        return ver(carritoId, token, clienteId);
     }
 
     @Transactional
-    public CarritoDto quitarCupon(Long carritoId, String codigo, UUID token) {
-        exigirActivo(carritoId, token);
+    public CarritoDto quitarCupon(Long carritoId, String codigo, UUID token, Long clienteId) {
+        exigirActivo(carritoId, token, clienteId);
         Cupon cupon = cuponRepository.findByCodigoIgnoreCase(codigo)
                 .orElseThrow(() -> new BusinessException(ErrorCode.CUPON_NO_ENCONTRADO, codigo));
         carritoCuponRepository.findByCarritoId(carritoId).stream()
                 .filter(c -> c.getCuponId().equals(cupon.getId()))
                 .forEach(carritoCuponRepository::delete);
-        return ver(carritoId, token);
+        return ver(carritoId, token, clienteId);
     }
 
     // ------------------------------------------------------------------
@@ -217,8 +217,8 @@ public class CarritoService {
     // ------------------------------------------------------------------
 
     @Transactional(readOnly = true)
-    public CotizacionDto cotizar(Long carritoId, Long medioPagoId, UUID token) {
-        Carrito carrito = exigirActivo(carritoId, token);
+    public CotizacionDto cotizar(Long carritoId, Long medioPagoId, UUID token, Long clienteId) {
+        Carrito carrito = exigirActivo(carritoId, token, clienteId);
         List<CarritoLinea> lineas = lineasDe(carritoId);
         if (lineas.isEmpty()) {
             throw new BusinessException(ErrorCode.CARRITO_VACIO);
@@ -233,8 +233,8 @@ public class CarritoService {
     // ------------------------------------------------------------------
 
     @Transactional(readOnly = true)
-    public CarritoDto ver(Long carritoId, UUID token) {
-        Carrito carrito = exigirActivo(carritoId, token);
+    public CarritoDto ver(Long carritoId, UUID token, Long clienteId) {
+        Carrito carrito = exigirActivo(carritoId, token, clienteId);
         List<CarritoLinea> lineas = lineasDe(carritoId);
 
         List<CarritoDto.LineaDto> lineasDto = new ArrayList<>();
@@ -262,15 +262,29 @@ public class CarritoService {
     // Validaciones
     // ------------------------------------------------------------------
 
-    private Carrito exigirActivo(Long carritoId, UUID token) {
+    /**
+     * Exige que el carrito exista, este activo y que quien lo pida sea su duenio.
+     *
+     * <p>Anonimo: debe enviar el token que recibio al crearlo.
+     * Identificado: debe ser el mismo cliente. Sin cliente autenticado no se
+     * accede a un carrito de usuario, aunque se conozca su id.
+     */
+    private Carrito exigirActivo(Long carritoId, UUID token, Long clienteId) {
         Carrito carrito = carritoRepository.findById(carritoId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.CARRITO_NO_ENCONTRADO));
 
         if (carrito.esAnonimo()) {
-            // Anonimo: debe enviar el token recibido al crearlo.
             if (token == null || !token.equals(carrito.getTokenAnonimo())) {
                 throw new BusinessException(ErrorCode.ACCESO_DENEGADO,
                         "token de carrito anonimo invalido");
+            }
+        } else {
+            if (clienteId == null) {
+                throw new BusinessException(ErrorCode.NO_AUTENTICADO);
+            }
+            if (!clienteId.equals(carrito.getClienteId())) {
+                throw new BusinessException(ErrorCode.ACCESO_DENEGADO,
+                        "el carrito pertenece a otro cliente");
             }
         }
         if (!carrito.estaActivo()) {

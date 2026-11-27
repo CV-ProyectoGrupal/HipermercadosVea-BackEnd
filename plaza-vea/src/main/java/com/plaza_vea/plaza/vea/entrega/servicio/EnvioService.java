@@ -49,11 +49,19 @@ public class EnvioService {
      * @return 0 en recojo.
      */
     public BigDecimal calcularEnvio(Carrito carrito, List<CarritoLinea> lineas) {
-        if (carrito.getModalidad() == ModalidadEntrega.recojo) {
-            return Dinero.cero();
-        }
-        if (lineas.isEmpty()) {
-            return Dinero.cero();
+        return envioPorVendedor(carrito, lineas).values().stream()
+                .reduce(Dinero.cero(), Dinero::sumar);
+    }
+
+    /**
+     * Costo de envio por grupo de entrega (vendedor). Es lo que guarda cada
+     * {@code pedido_grupo_entrega.costo_envio}.
+     *
+     * @return mapa vacio en recojo (el envio es cero).
+     */
+    public Map<Long, BigDecimal> envioPorVendedor(Carrito carrito, List<CarritoLinea> lineas) {
+        if (carrito.getModalidad() == ModalidadEntrega.recojo || lineas.isEmpty()) {
+            return Map.of();
         }
 
         List<Long> skuIds = lineas.stream().map(CarritoLinea::getSkuId).toList();
@@ -69,13 +77,13 @@ public class EnvioService {
             volumenPorVendedor.merge(linea.getVendedorId(), volumen, Integer::sum);
         }
 
-        BigDecimal total = Dinero.cero();
+        Map<Long, BigDecimal> porVendedor = new HashMap<>();
         for (var grupo : volumenPorVendedor.entrySet()) {
-            total = Dinero.sumar(total,
+            porVendedor.put(grupo.getKey(),
                     tarifaDe(carrito.getModalidad(), carrito.getTiendaId(),
                             carrito.getZonaId(), grupo.getValue()));
         }
-        return total;
+        return porVendedor;
     }
 
     /**

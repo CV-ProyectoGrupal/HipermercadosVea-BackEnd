@@ -22,6 +22,7 @@ import com.plaza_vea.plaza.vea.carrito.dto.CuponEntradaDto;
 import com.plaza_vea.plaza.vea.carrito.dto.LineaEntradaDto;
 import com.plaza_vea.plaza.vea.carrito.servicio.CarritoService;
 import com.plaza_vea.plaza.vea.precios_promociones.dto.CotizacionDto;
+import com.plaza_vea.plaza.vea.transversal.seguridad.ClienteActual;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -41,9 +42,11 @@ public class CarritoController {
     public static final String CABECERA_TOKEN = "X-Carrito-Token";
 
     private final CarritoService carritoService;
+    private final ClienteActual clienteActual;
 
-    public CarritoController(CarritoService carritoService) {
+    public CarritoController(CarritoService carritoService, ClienteActual clienteActual) {
         this.carritoService = carritoService;
+        this.clienteActual = clienteActual;
     }
 
     @PostMapping
@@ -52,12 +55,10 @@ public class CarritoController {
             description = "Resuelve la tienda a partir de la cobertura. Si no hay "
                     + "cobertura para negocio + distrito + modalidad, rechaza con "
                     + "SIN_COBERTURA_ZONA. El carrito anonimo devuelve un token para "
-                    + "las siguientes llamadas.")
-    public CarritoCreadoDto crear(@Valid @RequestBody CarritoEntradaDto entrada,
-                                  @RequestHeader(value = "X-Cliente-Id", required = false)
-                                  Long clienteId) {
-        // El cliente llega resuelto por el filtro de seguridad en el perfil dev;
-        // en el resto de casos viaja como null y el carrito queda anonimo.
+                    + "las siguientes llamadas; si la peticion esta autenticada, el "
+                    + "carrito queda ligado al cliente.")
+    public CarritoCreadoDto crear(@Valid @RequestBody CarritoEntradaDto entrada) {
+        Long clienteId = clienteActual.idOPcional();
         return carritoService.crear(entrada.negocioId(), entrada.distritoId(),
                 entrada.modalidad(), clienteId);
     }
@@ -66,7 +67,7 @@ public class CarritoController {
     @Operation(summary = "Ver carrito con sus lineas")
     public CarritoDto ver(@PathVariable Long id,
                           @RequestHeader(value = CABECERA_TOKEN, required = false) UUID token) {
-        return carritoService.ver(id, token);
+        return carritoService.ver(id, token, clienteActual.idOPcional());
     }
 
     @PostMapping("/{id}/lineas")
@@ -77,7 +78,7 @@ public class CarritoController {
     public CarritoDto agregar(@PathVariable Long id,
                               @Valid @RequestBody LineaEntradaDto entrada,
                               @RequestHeader(value = CABECERA_TOKEN, required = false) UUID token) {
-        return carritoService.agregarLinea(id, entrada.skuId(), entrada.cantidad(), token);
+        return carritoService.agregarLinea(id, entrada.skuId(), entrada.cantidad(), token, clienteActual.idOPcional());
     }
 
     @PutMapping("/{id}/lineas/{skuId}")
@@ -87,7 +88,7 @@ public class CarritoController {
                                       @Valid @RequestBody LineaEntradaDto entrada,
                                       @RequestHeader(value = CABECERA_TOKEN, required = false)
                                       UUID token) {
-        return carritoService.cambiarCantidad(id, skuId, entrada.cantidad(), token);
+        return carritoService.cambiarCantidad(id, skuId, entrada.cantidad(), token, clienteActual.idOPcional());
     }
 
     @DeleteMapping("/{id}/lineas/{skuId}")
@@ -96,7 +97,7 @@ public class CarritoController {
                                   @PathVariable Long skuId,
                                   @RequestHeader(value = CABECERA_TOKEN, required = false)
                                   UUID token) {
-        return carritoService.quitarLinea(id, skuId, token);
+        return carritoService.quitarLinea(id, skuId, token, clienteActual.idOPcional());
     }
 
     @PostMapping("/{id}/cupones")
@@ -107,7 +108,7 @@ public class CarritoController {
                                    @Valid @RequestBody CuponEntradaDto entrada,
                                    @RequestHeader(value = CABECERA_TOKEN, required = false)
                                    UUID token) {
-        return carritoService.aplicarCupon(id, entrada.codigo(), token);
+        return carritoService.aplicarCupon(id, entrada.codigo(), token, clienteActual.idOPcional());
     }
 
     @DeleteMapping("/{id}/cupones/{codigo}")
@@ -116,7 +117,7 @@ public class CarritoController {
                                   @PathVariable String codigo,
                                   @RequestHeader(value = CABECERA_TOKEN, required = false)
                                   UUID token) {
-        return carritoService.quitarCupon(id, codigo, token);
+        return carritoService.quitarCupon(id, codigo, token, clienteActual.idOPcional());
     }
 
     @GetMapping("/{id}/cotizacion")
@@ -128,6 +129,6 @@ public class CarritoController {
                                  @RequestParam(required = false) Long medioPagoId,
                                  @RequestHeader(value = CABECERA_TOKEN, required = false)
                                  UUID token) {
-        return carritoService.cotizar(id, medioPagoId, token);
+        return carritoService.cotizar(id, medioPagoId, token, clienteActual.idOPcional());
     }
 }

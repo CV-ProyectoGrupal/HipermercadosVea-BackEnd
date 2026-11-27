@@ -124,6 +124,25 @@ public class StockService {
     }
 
     /**
+     * Consume todas las reservas confirmadas de un pedido: baja la cantidad
+     * reservada y registra el movimiento de venta. El disponible no se toca
+     * porque ya bajo al reservar.
+     */
+    @Transactional
+    public void consumirReservasDelPedido(Long pedidoId) {
+        for (ReservaStock reserva : reservaStockRepository.findByPedidoId(pedidoId)) {
+            if (!ReservaStock.ESTADO_CONFIRMADA.equals(reserva.getEstado())) {
+                continue;
+            }
+            consumirVenta(reserva.getSkuId(), reserva.getTiendaId(),
+                    reserva.getCantidad(), pedidoId);
+            // Queda agotada: no debe volver a consumirse ni a liberarse.
+            reserva.setEstado(ReservaStock.ESTADO_LIBERADA);
+            reservaStockRepository.save(reserva);
+        }
+    }
+
+    /**
      * Consume la reserva para vender: baja la cantidad reservada y registra la
      * venta. El disponible no se toca porque ya bajo al reservar.
      */
