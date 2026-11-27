@@ -10,10 +10,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 
 /**
  * Manejador global de errores.
@@ -60,6 +62,24 @@ public class GlobalExceptionHandler {
                 : "Cuerpo de la peticion ilegible o mal formado";
         ApiErrorResponse body = ApiErrorResponse.of(ErrorCode.VALIDACION, detalle, Instant.now());
         return ResponseEntity.badRequest().body(body);
+    }
+
+    /** Parametro obligatorio ausente o vacio: 400 con detalle del parametro. */
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ApiErrorResponse> manejarParametroFaltante(
+            MissingServletRequestParameterException ex) {
+        ApiErrorResponse body = ApiErrorResponse.of(ErrorCode.VALIDACION,
+                "Falta el parametro obligatorio '" + ex.getParameterName() + "'", Instant.now());
+        return ResponseEntity.badRequest().body(body);
+    }
+
+    /** Metodo HTTP no permitido sobre un recurso existente. */
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ApiErrorResponse> manejarMetodoNoSoportado(
+            HttpRequestMethodNotSupportedException ex) {
+        ApiErrorResponse body = ApiErrorResponse.of(ErrorCode.VALIDACION,
+                "Metodo HTTP no soportado: " + ex.getMethod(), Instant.now());
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body(body);
     }
 
     @ExceptionHandler(NoResourceFoundException.class)

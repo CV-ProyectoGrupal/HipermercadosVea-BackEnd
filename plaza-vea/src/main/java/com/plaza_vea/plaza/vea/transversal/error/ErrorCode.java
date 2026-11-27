@@ -9,7 +9,7 @@ package com.plaza_vea.plaza.vea.transversal.error;
 public enum ErrorCode {
 
     // --- Geografia y disponibilidad ---
-    ZONA_NO_ENCONTRADA("ZONA_NO_ENCONTRADA", "La zona indicada no existe", 404),
+    ZONA_NO_ENCONTRADO("ZONA_NO_ENCONTRADO", "La zona indicada no existe", 404),
     SIN_COBERTURA_ZONA("SIN_COBERTURA_ZONA",
             "Sin cobertura para esa zona: no hay tienda que atienda ese negocio, distrito y modalidad", 404),
     MODALIDAD_NO_DISPONIBLE_SKU("MODALIDAD_NO_DISPONIBLE_SKU",
