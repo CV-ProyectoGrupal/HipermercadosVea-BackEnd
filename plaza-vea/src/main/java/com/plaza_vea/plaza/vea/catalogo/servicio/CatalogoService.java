@@ -179,14 +179,16 @@ public class CatalogoService {
             return List.of();
         }
 
-        // Precio vigente por SKU para el negocio.
-        List<Long> skuIds = skus.stream().map(Sku::getId).toList();
-        Map<Long, PrecioBase> precioPorSku = mejorPrecio(precioBaseRepository
-                .vigentes(skuIds, negocioId, ahora), negocioId);
-
-        // Tienda que atiende el distrito (si se indico), y su stock.
+        // Tienda que atiende el distrito (si se indico): determina el precio
+        // especifico valido y el stock a mostrar.
         Long tiendaId = distritoId == null ? null
                 : geografiaService.resolverTiendaSinModalidad(distritoId, negocioId);
+
+        // Precio vigente por SKU para el negocio y esa tienda.
+        List<Long> skuIds = skus.stream().map(Sku::getId).toList();
+        Map<Long, PrecioBase> precioPorSku = mejorPrecio(precioBaseRepository
+                .vigentes(skuIds, negocioId, tiendaId, ahora), negocioId);
+
         Map<Long, Integer> librePorSku = stockLibre(skus, tiendaId);
 
         Map<Long, List<Sku>> skusDeProducto = new HashMap<>();
@@ -246,11 +248,12 @@ public class CatalogoService {
         }
 
         List<Long> skuIds = skus.stream().map(Sku::getId).toList();
-        Map<Long, PrecioBase> precioPorSku = mejorPrecio(
-                precioBaseRepository.vigentes(skuIds, negocioId, ahora), negocioId);
 
         Long tiendaId = distritoId == null ? null
                 : geografiaService.resolverTiendaSinModalidad(distritoId, negocioId);
+
+        Map<Long, PrecioBase> precioPorSku = mejorPrecio(
+                precioBaseRepository.vigentes(skuIds, negocioId, tiendaId, ahora), negocioId);
 
         List<SkuDto> skusDto = new ArrayList<>();
         int stockTotal = 0;
