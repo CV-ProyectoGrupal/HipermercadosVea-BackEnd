@@ -1,0 +1,11 @@
+# IntelliJ IDEA (configuracion local del IDE)
+.idea/
+out/
+
+# Credenciales y entorno (tambien cubierto por plaza-vea/.gitignore)
+.env
+.env.*
+!.env.example
+
+# Compilacion
+**/target/
