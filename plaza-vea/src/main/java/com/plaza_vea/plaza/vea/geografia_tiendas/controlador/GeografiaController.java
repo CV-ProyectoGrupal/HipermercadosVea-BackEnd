@@ -42,7 +42,11 @@ public class GeografiaController {
                     + "Nivel obligatorio: departamento | provincia | distrito. "
                     + "Si se envia padreId, devuelve solo las hijas de ese padre.")
     public List<ZonaDto> zonas(@RequestParam String nivel,
-                               @RequestParam(required = false) Long padreId) {
+                               @RequestParam(required = false) Long padreId,
+                               @RequestParam(defaultValue = "0") int page,
+                               @RequestParam(defaultValue = "20") int size) {
+
+
         return geografiaService.listarZonas(nivel, padreId);
     }
 
