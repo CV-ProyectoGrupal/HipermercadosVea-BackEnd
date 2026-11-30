@@ -46,7 +46,9 @@ public class GeografiaController {
     @Operation(summary = "Listar zonas por nivel y padre",
             description = "Para elegir departamento, provincia y distrito. "
                     + "Nivel obligatorio: departamento | provincia | distrito. "
-                    + "Si se envia padreId, devuelve solo las hijas de ese padre.")
+                    + "Si se envia padreId, devuelve solo las hijas de ese padre. "
+                    + "page empieza en 0 y size define las zonas por pagina "
+                    + "(por defecto 20, maximo 50).")
     public PageResponse<ZonaDto> zonas(@RequestParam String nivel,
                                        @RequestParam(required = false) Long padreId,
                                        @RequestParam(defaultValue = "0") int page,
@@ -77,7 +79,9 @@ public class GeografiaController {
     @GetMapping("/slots")
     @Operation(summary = "Slots de entrega con cupo entre dos fechas",
             description = "Solo devuelve los slots con ocupados < capacidad. "
-                    + "Rango maximo de 30 dias.")
+                    + "Rango maximo de 30 dias. "
+                    + "page empieza en 0 y size define los slots por pagina "
+                    + "(por defecto 20, maximo 50).")
     public PageResponse<SlotDto> slots(
             @RequestParam Long tiendaId,
             @RequestParam ModalidadEntrega modalidad,

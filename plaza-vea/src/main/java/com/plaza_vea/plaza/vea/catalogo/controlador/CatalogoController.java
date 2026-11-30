@@ -40,9 +40,21 @@ public class CatalogoController {
 
     @GetMapping("/categorias")
     @Operation(summary = "Arbol de categorias",
-            description = "Categorias activas anidadas: raiz, subcategorias y sub-subcategorias.")
-    public List<CategoriaDto> categorias() {
-        return catalogoService.arbolDeCategorias();
+            description = "Categorias activas anidadas. page empieza en 0 y size limita "
+                    + "las categorias raiz por pagina (por defecto 20, maximo 50).")
+    public PageResponse<CategoriaDto> categorias(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        Pageable pageable = Paginacion.pageable(page, size);
+        List<CategoriaDto> categorias = catalogoService.arbolDeCategorias();
+
+        int inicio = (int) Math.min(pageable.getOffset(), categorias.size());
+        int fin = (int) Math.min((long) inicio + pageable.getPageSize(), categorias.size());
+        List<CategoriaDto> contenido = categorias.subList(inicio, fin);
+        Page<CategoriaDto> pagina =
+                new PageImpl<>(contenido, pageable, categorias.size());
+
+        return Paginacion.de(pagina, categoria -> categoria);
     }
 
     @GetMapping("/productos")
@@ -50,7 +62,9 @@ public class CatalogoController {
             description = "Filtros: negocioId (obligatorio), categoriaId (incluye sus "
                     + "subcategorias), marcaId, texto de busqueda y coleccion (por codigo). "
                     + "Cada producto trae su precio vigente y si hay stock en la tienda "
-                    + "que atiende el distrito indicado en distritoId.")
+                    + "que atiende el distrito indicado en distritoId. "
+                    + "page empieza en 0 y size define los productos por pagina "
+                    + "(por defecto 20, maximo 50).")
     public PageResponse<ProductoListadoDto> productos(
             @RequestParam Long negocioId,
             @RequestParam(required = false) Long categoriaId,
