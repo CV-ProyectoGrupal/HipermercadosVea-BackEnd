@@ -103,6 +103,16 @@ Producción: `SPRING_PROFILES_ACTIVE=prod ./mvnw spring-boot:run`
 
 El carrito anónimo se identifica con la cabecera **`X-Carrito-Token`**.
 
+### Direcciones del cliente — `ClienteController` *(autenticación)*
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/api/cliente/direcciones` | Lista las direcciones activas del cliente |
+| POST | `/api/cliente/direcciones` | Crea una dirección; devuelve 201 y la dirección con su ID |
+| DELETE | `/api/cliente/direcciones/{id}` | Desactiva una dirección propia; devuelve 204 |
+
+Ejemplo de creación: `{"alias":"Casa","direccion":"Av. Ejemplo 123","referencia":"Frente al parque","zonaId":6,"esPredeterminada":true}`. La zona debe ser un distrito existente. Al crear una dirección predeterminada, se desmarca la anterior. El ID devuelto se envía como `direccionId` al crear un pedido delivery.
+
 ### 4. Pedidos — `PedidoController` *(autenticación)*
 
 | Método | Ruta | Descripción |
