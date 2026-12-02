@@ -28,6 +28,20 @@ public final class Paginacion {
         return PageRequest.of(number, size, sort);
     }
 
+    /**
+     * Corta una lista completa en la pagina pedida.
+     *
+     * <p>Se usa cuando el servicio devuelve la lista entera y el corte se hace
+     * en memoria. Los limites se protegen con {@code Math.min} para que una
+     * pagina fuera de rango no lance {@code IndexOutOfBounds}.
+     */
+    public static <T> Page<T> paginar(List<T> completa, Pageable pageable) {
+        int inicio = (int) Math.min(pageable.getOffset(), completa.size());
+        int fin = (int) Math.min((long) inicio + pageable.getPageSize(), completa.size());
+        return new org.springframework.data.domain.PageImpl<>(
+                completa.subList(inicio, fin), pageable, completa.size());
+    }
+
     /** Convierte una pagina de entidades a una respuesta con solo los datos del DTO. */
     public static <E, D> PageResponse<D> de(Page<E> page, java.util.function.Function<E, D> mapper) {
         List<D> contenido = page.getContent().stream().map(mapper).toList();
