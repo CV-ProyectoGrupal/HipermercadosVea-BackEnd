@@ -3,11 +3,8 @@ package com.plaza_vea.plaza.vea.geografia_tiendas.controlador;
 import java.time.LocalDate;
 import java.util.List;
 
-import com.plaza_vea.plaza.vea.catalogo.dto.ProductoListadoDto;
 import com.plaza_vea.plaza.vea.transversal.paginacion.PageResponse;
 import com.plaza_vea.plaza.vea.transversal.paginacion.Paginacion;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -53,18 +50,9 @@ public class GeografiaController {
                                        @RequestParam(required = false) Long padreId,
                                        @RequestParam(defaultValue = "0") int page,
                                        @RequestParam(defaultValue = "20") int size) {
-
-        //aqui hacemos los metodos de la paginaciónca
         Pageable pageable = Paginacion.pageable(page, size);
-        List<ZonaDto> Zonas=  geografiaService.listarZonas(nivel, padreId);
-
-        int inicio = (int) Math.min(pageable.getOffset(), Zonas.size());
-        int fin = (int) Math.min((long) inicio + pageable.getPageSize(), Zonas.size());
-
-        List<ZonaDto> contenido = Zonas.subList(inicio, fin);
-        Page<ZonaDto> pagina =
-                new PageImpl<>(contenido, pageable, Zonas.size());
-        return Paginacion.de(pagina, zona -> zona);
+        List<ZonaDto> zonas = geografiaService.listarZonas(nivel, padreId);
+        return Paginacion.de(Paginacion.paginar(zonas, pageable), zona -> zona);
     }
 
     @GetMapping("/cobertura")
@@ -89,16 +77,8 @@ public class GeografiaController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-
         Pageable pageable = Paginacion.pageable(page, size);
         List<SlotDto> slots = geografiaService.listarSlots(tiendaId, modalidad, desde, hasta);
-
-        int inicio = (int) Math.min(pageable.getOffset(), slots.size());
-        int fin = (int) Math.min((long) inicio + pageable.getPageSize(), slots.size());
-
-        List<SlotDto> contenido = slots.subList(inicio, fin);
-        Page<SlotDto> pagina = new PageImpl<>(contenido, pageable, slots.size());
-
-        return Paginacion.de(pagina, slot -> slot);
+        return Paginacion.de(Paginacion.paginar(slots, pageable), slot -> slot);
     }
 }

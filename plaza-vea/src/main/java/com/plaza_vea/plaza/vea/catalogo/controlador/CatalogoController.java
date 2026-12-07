@@ -2,11 +2,8 @@ package com.plaza_vea.plaza.vea.catalogo.controlador;
 
 import java.util.List;
 
-import com.plaza_vea.plaza.vea.catalogo.entidad.Producto;
 import com.plaza_vea.plaza.vea.transversal.paginacion.PageResponse;
 import com.plaza_vea.plaza.vea.transversal.paginacion.Paginacion;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -46,15 +43,9 @@ public class CatalogoController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         Pageable pageable = Paginacion.pageable(page, size);
-        List<CategoriaDto> categorias = catalogoService.arbolDeCategorias();
-
-        int inicio = (int) Math.min(pageable.getOffset(), categorias.size());
-        int fin = (int) Math.min((long) inicio + pageable.getPageSize(), categorias.size());
-        List<CategoriaDto> contenido = categorias.subList(inicio, fin);
-        Page<CategoriaDto> pagina =
-                new PageImpl<>(contenido, pageable, categorias.size());
-
-        return Paginacion.de(pagina, categoria -> categoria);
+        return Paginacion.de(
+                Paginacion.paginar(catalogoService.arbolDeCategorias(), pageable),
+                categoria -> categoria);
     }
 
     @GetMapping("/productos")
@@ -74,22 +65,11 @@ public class CatalogoController {
             @RequestParam(required = false) Long distritoId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-
-
-        //aqui hacemos los metodos de la paginaciónca
         Pageable pageable = Paginacion.pageable(page, size);
-        List<ProductoListadoDto> Productos = catalogoService.listarProductos(
+        List<ProductoListadoDto> productos = catalogoService.listarProductos(
                 negocioId, categoriaId, marcaId, texto, coleccion, distritoId);
 
-        int inicio = (int) Math.min(pageable.getOffset(), Productos.size());
-        int fin = (int) Math.min((long) inicio + pageable.getPageSize(), Productos.size());
-
-
-        List<ProductoListadoDto> contenido = Productos.subList(inicio, fin);
-        Page<ProductoListadoDto> pagina =
-                new PageImpl<>(contenido, pageable, Productos.size());
-
-        return Paginacion.de(pagina, dto -> dto);
+        return Paginacion.de(Paginacion.paginar(productos, pageable), dto -> dto);
     }
 
     @GetMapping("/productos/{slug}")

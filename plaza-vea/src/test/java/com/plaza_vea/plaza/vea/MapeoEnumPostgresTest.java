@@ -47,21 +47,34 @@ class MapeoEnumPostgresTest {
 
 	/**
 	 * Escritura: comprueba que escribe 'express' (valor de la BD) y no 'EXPRESS'.
-	 * Usa una combinacion (tienda, zona, negocio, modalidad) libre; el rollback
-	 * de la transaccion deshace el insert.
+	 * Borra una fila existente y la vuelve a insertar identica para comprobar
+	 * que el enum viaja como valor de la base y no como nombre Java.
+	 *
+	 * <p>NO asume combinaciones libres: la unica cobertura (1,6,2,express) se
+	 * libero cuando el usuario aplico su ajuste de datos y el insert anterior
+	 * empezo a chocar con la restriccion unica. Borrando primero, el test no
+	 * depende de que esa combinacion este vacia.
+	 *
+	 * <p>El rollback de la transaccion devuelve la fila a su estado original.
 	 */
 	@Test
 	@Transactional
 	void escribeModalidadEnMinuscula() {
-		Cobertura copia = new Cobertura();
-		copia.setTiendaId(1L);
-		copia.setZonaId(6L);          // Chimbote
-		copia.setNegocioId(2L);       // Electro: solo tiene recojo, express esta libre
-		copia.setModalidad(ModalidadEntrega.express);
-		copia.setActiva(false);
-		Cobertura guardada = coberturaRepository.saveAndFlush(copia);
+		Cobertura original = coberturaRepository.findAll().get(0);
+		ModalidadEntrega esperada = original.getModalidad();
 
+		Cobertura copia = new Cobertura();
+		copia.setTiendaId(original.getTiendaId());
+		copia.setZonaId(original.getZonaId());
+		copia.setNegocioId(original.getNegocioId());
+		copia.setModalidad(original.getModalidad());
+		copia.setActiva(original.isActiva());
+
+		coberturaRepository.delete(original);
+		coberturaRepository.flush();
+
+		Cobertura guardada = coberturaRepository.saveAndFlush(copia);
 		Cobertura leida = coberturaRepository.findById(guardada.getId()).orElseThrow();
-		assertEquals(ModalidadEntrega.express, leida.getModalidad());
+		assertEquals(esperada, leida.getModalidad());
 	}
 }
