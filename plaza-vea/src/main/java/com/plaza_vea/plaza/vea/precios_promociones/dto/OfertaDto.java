@@ -2,6 +2,7 @@ package com.plaza_vea.plaza.vea.precios_promociones.dto;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 
 public record OfertaDto(
         String nombre,
@@ -9,5 +10,7 @@ public record OfertaDto(
         BigDecimal valor,
         Instant iniciaEn,
         Instant terminaEn,
-        boolean muestraCuentaRegresiva) {
+        boolean muestraCuentaRegresiva,
+        List<OfertaCondicionDto> condiciones,
+        List<OfertaProductoDto> productos) {
 }

@@ -487,7 +487,8 @@ public class MotorPrecios {
                 new BigDecimal(unidadesAlcanzadas), 2, RoundingMode.HALF_UP));
     }
 
-    private BigDecimal valorUnitario(Promocion promo, BigDecimal precio, int unidades) {
+    // Compartido con el listado de ofertas; el checkout conserva sus reglas de aplicabilidad.
+    BigDecimal valorUnitario(Promocion promo, BigDecimal precio, int unidades) {
         if (Promocion.TIPO_DESCUENTO_PORCENTAJE.equals(promo.getTipo())) {
             return precio == null ? Dinero.cero() : Dinero.porcentaje(precio, promo.getValor());
         }
