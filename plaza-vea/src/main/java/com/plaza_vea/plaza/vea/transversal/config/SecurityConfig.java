@@ -69,7 +69,8 @@ public class SecurityConfig {
                         .permitAll()
                         // Pedidos y pago: autenticados. En dev con la cabecera de
                         // prueba habilitada, la autenticacion la resuelve el servicio.
-                        .requestMatchers("/api/pedidos/**", "/api/cliente/**", "/api/clientes/me/**")
+                        .requestMatchers("/api/pedidos/**", "/api/cliente/**",
+                                "/api/clientes/me", "/api/clientes/me/**")
                         .access((contextoSeguridad, exchange) -> {
                             // En dev con la cabecera de prueba habilitada, la
                             // autenticacion la resuelve el servicio.
