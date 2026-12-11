@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -21,9 +22,9 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
-/** Direcciones del cliente autenticado: listar, crear y desactivar. */
+/** Direcciones del cliente autenticado: listar, crear, actualizar y desactivar. */
 @RestController
-@RequestMapping("/api/cliente/direcciones")
+@RequestMapping({"/api/clientes/me/direcciones", "/api/cliente/direcciones"})
 @Tag(name = "Cliente", description = "Direcciones del cliente autenticado")
 @SecurityRequirement(name = "bearerSupabase")
 public class ClienteController {
@@ -44,6 +45,11 @@ public class ClienteController {
     @ResponseStatus(HttpStatus.CREATED)
     public DireccionDto crear(@Valid @RequestBody DireccionEntradaDto entrada) {
         return direcciones.crear(clienteActual.idActual(), entrada);
+    }
+
+    @PutMapping("/{id}")
+    public DireccionDto actualizar(@PathVariable Long id, @Valid @RequestBody DireccionEntradaDto entrada) {
+        return direcciones.actualizar(clienteActual.idActual(), id, entrada);
     }
 
     @DeleteMapping("/{id}")

@@ -59,12 +59,38 @@ public class DireccionClienteService {
         return DireccionDto.de(direcciones.save(direccion));
     }
 
+    @Transactional
+    public DireccionDto actualizar(Long clienteId, Long id, DireccionEntradaDto entrada) {
+        clientes.bloquearPorId(clienteId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.CLIENTE_REQUERIDO));
+        DireccionCliente direccion = exigirDireccionPropia(clienteId, id);
+        zonas.findByIdAndNivel(entrada.zonaId(), Zona.NIVEL_DISTRITO)
+                .orElseThrow(() -> new BusinessException(ErrorCode.VALIDACION,
+                        "la zona indicada no es un distrito"));
+        if (entrada.esPredeterminada()) {
+            direcciones.findByClienteIdAndActivaTrueOrderByEsPredeterminadaDesc(clienteId)
+                    .forEach(d -> d.setEsPredeterminada(false));
+            direcciones.flush();
+        }
+        direccion.setZonaId(entrada.zonaId());
+        direccion.setAlias(entrada.alias());
+        direccion.setDireccion(entrada.direccion().trim());
+        direccion.setReferencia(entrada.referencia());
+        direccion.setEsPredeterminada(entrada.esPredeterminada());
+        return DireccionDto.de(direccion);
+    }
+
     /** Desactiva una direccion activa que pertenece al cliente. */
     @Transactional
     public void desactivar(Long clienteId, Long id) {
-        DireccionCliente direccion = direcciones.findByIdAndClienteIdAndActivaTrue(id, clienteId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.RECURSO_NO_ENCONTRADO));
+        DireccionCliente direccion = exigirDireccionPropia(clienteId, id);
         direccion.setActiva(false);
         direccion.setEsPredeterminada(false);
+    }
+
+    private DireccionCliente exigirDireccionPropia(Long clienteId, Long id) {
+        return direcciones.findByIdAndClienteIdAndActivaTrue(id, clienteId)
+                .orElseThrow(() -> new BusinessException(direcciones.existsByIdAndActivaTrue(id)
+                        ? ErrorCode.ACCESO_DENEGADO : ErrorCode.RECURSO_NO_ENCONTRADO));
     }
 }

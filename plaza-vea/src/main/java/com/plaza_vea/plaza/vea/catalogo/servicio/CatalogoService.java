@@ -127,6 +127,34 @@ public class CatalogoService {
     }
 
     // ------------------------------------------------------------------
+    // Listado simple (todos los productos)
+    // ------------------------------------------------------------------
+
+    public List<ProductoDetalleDto> listarTodos() {
+        return productoRepository.findAll().stream()
+                .map(p -> new ProductoDetalleDto(
+                        p.getId(),
+                        p.getNombre(),
+                        p.getSlug(),
+                        p.getDescripcion(),
+                        p.getInfoInteres(),
+                        p.getCategoriaId(),
+                        nombreDeCategoria(p.getCategoriaId()),
+                        p.getMarcaId(),
+                        null,
+                        p.getVendedorId(),
+                        nombreDeVendedor(p.getVendedorId()),
+                        parsearAtributos(p.getAtributos()),
+                        List.of(),
+                        null,
+                        null))
+                .toList();
+    }
+
+    //----------------------------------------------------------------
+
+
+    // ------------------------------------------------------------------
     // Listado filtrable
     // ------------------------------------------------------------------
 
@@ -228,6 +256,32 @@ public class CatalogoService {
                     hayStock));
         }
         return resultado;
+    }
+
+    public List<ProductoListadoDto> listarProductosPorPrecio(Long negocioId,
+                                                             Long categoriaId,
+                                                             Long marcaId,
+                                                             String texto,
+                                                             String coleccionCodigo,
+                                                             Long distritoId,
+                                                             String ordenPrecio) {
+        List<ProductoListadoDto> productos = listarProductos(
+                negocioId, categoriaId, marcaId, texto, coleccionCodigo, distritoId);
+
+        if (ordenPrecio == null || ordenPrecio.isBlank()) {
+            return productos;
+        }
+
+        Comparator<ProductoListadoDto> comparador =
+                Comparator.comparing(ProductoListadoDto::precio, Comparator.nullsLast(Comparator.naturalOrder()));
+
+        if ("desc".equalsIgnoreCase(ordenPrecio)) {
+            comparador = comparador.reversed();
+        }
+
+        return productos.stream()
+                .sorted(comparador)
+                .toList();
     }
 
     // ------------------------------------------------------------------

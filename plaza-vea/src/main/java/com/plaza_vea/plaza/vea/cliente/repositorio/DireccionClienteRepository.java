@@ -12,4 +12,6 @@ public interface DireccionClienteRepository extends JpaRepository<DireccionClien
     List<DireccionCliente> findByClienteIdAndActivaTrueOrderByEsPredeterminadaDesc(Long clienteId);
 
     Optional<DireccionCliente> findByIdAndClienteIdAndActivaTrue(Long id, Long clienteId);
+
+    boolean existsByIdAndActivaTrue(Long id);
 }

@@ -10,7 +10,7 @@ import com.plaza_vea.plaza.vea.catalogo.dto.MarcaDto;
 import com.plaza_vea.plaza.vea.catalogo.servicio.MarcaService;
 
 @RestController
-@RequestMapping("/api/marcas")
+@RequestMapping("/api")
 public class MarcaController {
     private final MarcaService marcas;
 
@@ -18,7 +18,7 @@ public class MarcaController {
         this.marcas = marcas;
     }
 
-    @GetMapping
+    @GetMapping("/marcas")
     public List<MarcaDto> listar() {
         return marcas.listar();
     }

@@ -419,7 +419,9 @@ public class PedidoService {
         }
         DireccionCliente direccion = direccionRepository
                 .findByIdAndClienteIdAndActivaTrue(entrada.direccionId(), clienteId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.DIRECCION_REQUERIDA));
+                .orElseThrow(() -> new BusinessException(
+                        direccionRepository.existsByIdAndActivaTrue(entrada.direccionId())
+                                ? ErrorCode.ACCESO_DENEGADO : ErrorCode.DIRECCION_REQUERIDA));
         return direccion.getId();
     }
 
