@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.plaza_vea.plaza.vea.pedido.dto.PedidoDetalleDto;
 import com.plaza_vea.plaza.vea.pedido.dto.PedidoEntradaDto;
 import com.plaza_vea.plaza.vea.pedido.dto.PedidoResumenDto;
+import com.plaza_vea.plaza.vea.pedido.dto.PedidoSeguimientoDto;
 import com.plaza_vea.plaza.vea.pedido.servicio.PedidoService;
 import com.plaza_vea.plaza.vea.transversal.paginacion.PageResponse;
 import com.plaza_vea.plaza.vea.transversal.paginacion.Paginacion;
@@ -69,5 +70,13 @@ public class PedidoController {
                     + "Un cliente solo ve sus propios pedidos.")
     public PedidoDetalleDto detalle(@PathVariable String numero) {
         return pedidoService.detalle(numero, clienteActual.idActual());
+    }
+
+    @GetMapping("/{numero}/seguimiento")
+    @Operation(summary = "Consultar seguimiento de mi pedido",
+            description = "Estado del pedido, grupos de entrega e historial cronologico. "
+                    + "Solo accesible al cliente propietario. No incluye codigo de recojo por ahora.")
+    public PedidoSeguimientoDto seguimiento(@PathVariable String numero) {
+        return pedidoService.seguimiento(numero, clienteActual.idActual());
     }
 }

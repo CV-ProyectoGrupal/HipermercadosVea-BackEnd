@@ -49,6 +49,7 @@ import com.plaza_vea.plaza.vea.catalogo.repositorio.ProductoRepository;
 import com.plaza_vea.plaza.vea.pedido.dto.PedidoDetalleDto;
 import com.plaza_vea.plaza.vea.pedido.dto.PedidoEntradaDto;
 import com.plaza_vea.plaza.vea.pedido.dto.PedidoResumenDto;
+import com.plaza_vea.plaza.vea.pedido.dto.PedidoSeguimientoDto;
 import com.plaza_vea.plaza.vea.pedido.entidad.EstadoPedido;
 import com.plaza_vea.plaza.vea.pedido.entidad.Pedido;
 import com.plaza_vea.plaza.vea.pedido.entidad.PedidoEstadoHistorial;
@@ -269,6 +270,30 @@ public class PedidoService {
         return detalleCompleto(pedido);
     }
 
+    /** Seguimiento sin cargar lineas, descuentos ni pagos del detalle completo. */
+    @Transactional(readOnly = true)
+    public PedidoSeguimientoDto seguimiento(String numero, Long clienteId) {
+        if (clienteId == null) {
+            throw new BusinessException(ErrorCode.CLIENTE_REQUERIDO);
+        }
+        Pedido pedido = pedidoRepository.findByNumero(numero)
+                .orElseThrow(() -> new BusinessException(ErrorCode.PEDIDO_NO_ENCONTRADO));
+        exigirClientePropio(clienteId, pedido.getClienteId());
+        List<PedidoSeguimientoDto.GrupoDto> grupos = grupoRepository.findByPedidoId(pedido.getId())
+                .stream()
+                .sorted(java.util.Comparator.comparing(PedidoGrupoEntrega::getId))
+                .map(PedidoSeguimientoDto.GrupoDto::de)
+                .toList();
+        List<PedidoSeguimientoDto.HistorialDto> historial = historialRepository
+                .findByPedidoIdOrderByCreadoEnAsc(pedido.getId()).stream()
+                .sorted(java.util.Comparator.comparing(PedidoEstadoHistorial::getCreadoEn)
+                        .thenComparing(PedidoEstadoHistorial::getId))
+                .map(PedidoSeguimientoDto.HistorialDto::de)
+                .toList();
+        return new PedidoSeguimientoDto(pedido.getId(), pedido.getNumero(), pedido.getEstado().name(),
+                pedido.getCreadoEn(), grupos, historial);
+    }
+
     // ------------------------------------------------------------------
     // Internos
     // ------------------------------------------------------------------
@@ -277,7 +302,7 @@ public class PedidoService {
         if (solicitante == null) {
             throw new BusinessException(ErrorCode.CLIENTE_REQUERIDO);
         }
-        if (duenio != null && !duenio.equals(solicitante)) {
+        if (!solicitante.equals(duenio)) {
             throw new BusinessException(ErrorCode.ACCESO_DENEGADO,
                     "el pedido pertenece a otro cliente");
         }
