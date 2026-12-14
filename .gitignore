@@ -9,3 +9,4 @@ out/
 
 # Compilacion
 **/target/
+.vscode
