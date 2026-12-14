@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.plaza_vea.plaza.vea.stock.entidad.Stock;
+import com.plaza_vea.plaza.vea.stock.entidad.StockId;
 
 /**
  * Acceso a stock.
@@ -17,7 +18,7 @@ import com.plaza_vea.plaza.vea.stock.entidad.Stock;
  * se calcula y se vuelve a escribir. Asi dos compradores simultaneos no pueden
  * llevarse la ultima unidad: el WHERE decide si hay cupo, no la aplicacion.
  */
-public interface StockRepository extends JpaRepository<Stock, Long> {
+public interface StockRepository extends JpaRepository<Stock, StockId> {
 
     Optional<Stock> findBySkuIdAndTiendaId(Long skuId, Long tiendaId);
 
