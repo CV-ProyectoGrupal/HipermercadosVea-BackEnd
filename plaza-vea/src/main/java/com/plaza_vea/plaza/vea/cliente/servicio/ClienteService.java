@@ -51,6 +51,26 @@ public class ClienteService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.CLIENTE_REQUERIDO));
     }
 
+    @Transactional
+    public Cliente actualizarPerfil(Long clienteId, String nombres, String apellidos,
+                                    String tipoDocumento, String numeroDocumento,
+                                    String telefono, java.time.LocalDate fechaNacimiento) {
+        Cliente cliente = exigir(clienteId);
+        cliente.setNombres(limpiar(nombres));
+        cliente.setApellidos(limpiar(apellidos));
+        cliente.setTipoDocumento(limpiar(tipoDocumento));
+        cliente.setNumeroDocumento(limpiar(numeroDocumento));
+        cliente.setTelefono(limpiar(telefono));
+        cliente.setFechaNacimiento(fechaNacimiento);
+        return clienteRepository.save(cliente);
+    }
+
+    private String limpiar(String valor) {
+        if (valor == null) return null;
+        String v = valor.trim();
+        return v.isEmpty() ? null : v;
+    }
+
     private Cliente crear(UUID authUserId, String email) {
         Cliente cliente = new Cliente();
         cliente.setAuthUserId(authUserId);

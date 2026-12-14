@@ -85,11 +85,14 @@ public class SecurityConfig {
                 .exceptionHandling(e -> e
                         .authenticationEntryPoint(puntoDeEntrada())
                         .accessDeniedHandler(denegado()))
-                .oauth2ResourceServer(o -> o.jwt(jwt -> {
-                    if (supabaseUrl != null && !supabaseUrl.isBlank()) {
-                        jwt.jwkSetUri(supabaseUrl.replaceAll("/$", "") + "/auth/v1/jwks");
-                    }
-                }));
+                .oauth2ResourceServer(o -> o
+                        .authenticationEntryPoint(puntoDeEntrada())
+                        .jwt(jwt -> {
+                            if (supabaseUrl != null && !supabaseUrl.isBlank()) {
+                                jwt.jwkSetUri(supabaseUrl.replaceAll("/$", "")
+                                        + "/auth/v1/.well-known/jwks.json");
+                            }
+                        }));
 
         return http.build();
     }
