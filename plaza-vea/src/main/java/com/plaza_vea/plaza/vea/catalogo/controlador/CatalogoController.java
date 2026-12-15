@@ -51,7 +51,7 @@ public class CatalogoController {
     @GetMapping("/productos")
     @Operation(summary = "Listado de productos",
             description = "Filtros: negocioId (obligatorio), categoriaId, marcaId, texto, "
-                    + "coleccion, distritoId. Orden: precio_asc, precio_desc. "
+                    + "coleccion, distritoId. Orden: precio_asc, precio_desc, nuevo. "
                     + "page empieza en 0 y size define los productos por pagina "
                     + "(por defecto 20, maximo 50).")
     public PageResponse<ProductoListadoDto> productos(
@@ -64,14 +64,8 @@ public class CatalogoController {
             @RequestParam(required = false) String orden,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        String ordenPrecio = null;
-        if ("precio_desc".equalsIgnoreCase(orden)) {
-            ordenPrecio = "desc";
-        } else if ("precio_asc".equalsIgnoreCase(orden)) {
-            ordenPrecio = "asc";
-        }
-        List<ProductoListadoDto> productos = catalogoService.listarProductosPorPrecio(
-                negocioId, categoriaId, marcaId, texto, coleccion, distritoId, ordenPrecio);
+        List<ProductoListadoDto> productos = catalogoService.listarProductosOrdenados(
+                negocioId, categoriaId, marcaId, texto, coleccion, distritoId, orden);
         Pageable pageable = Paginacion.pageable(page, size);
         return Paginacion.de(Paginacion.paginar(productos, pageable), dto -> dto);
     }

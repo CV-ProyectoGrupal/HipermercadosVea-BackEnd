@@ -258,26 +258,30 @@ public class CatalogoService {
         return resultado;
     }
 
-    public List<ProductoListadoDto> listarProductosPorPrecio(Long negocioId,
+    public List<ProductoListadoDto> listarProductosOrdenados(Long negocioId,
                                                              Long categoriaId,
                                                              Long marcaId,
                                                              String texto,
                                                              String coleccionCodigo,
                                                              Long distritoId,
-                                                             String ordenPrecio) {
+                                                             String orden) {
         List<ProductoListadoDto> productos = listarProductos(
                 negocioId, categoriaId, marcaId, texto, coleccionCodigo, distritoId);
 
-        if (ordenPrecio == null || ordenPrecio.isBlank()) {
+        if (orden == null || orden.isBlank()) {
             return productos;
         }
 
-        Comparator<ProductoListadoDto> comparador =
-                Comparator.comparing(ProductoListadoDto::precio, Comparator.nullsLast(Comparator.naturalOrder()));
-
-        if ("desc".equalsIgnoreCase(ordenPrecio)) {
-            comparador = comparador.reversed();
-        }
+        Comparator<ProductoListadoDto> comparador = switch (orden.trim().toLowerCase()) {
+            case "precio_asc" -> Comparator.comparing(
+                    ProductoListadoDto::precio, Comparator.nullsLast(Comparator.naturalOrder()));
+            case "precio_desc" -> Comparator.comparing(
+                    ProductoListadoDto::precio, Comparator.nullsLast(Comparator.reverseOrder()));
+            case "nuevo" -> Comparator.comparing(
+                    ProductoListadoDto::id, Comparator.nullsLast(Comparator.reverseOrder()));
+            default -> throw new BusinessException(ErrorCode.VALIDACION,
+                    "el parametro 'orden' debe ser precio_asc, precio_desc o nuevo");
+        };
 
         return productos.stream()
                 .sorted(comparador)
