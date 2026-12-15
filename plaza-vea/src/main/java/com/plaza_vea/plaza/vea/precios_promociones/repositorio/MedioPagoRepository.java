@@ -13,6 +13,8 @@ import com.plaza_vea.plaza.vea.precios_promociones.entidad.ReglaDescuentoMedioPa
 
 public interface MedioPagoRepository extends JpaRepository<MedioPago, Long> {
 
+    List<MedioPago> findByActivoTrueOrderByIdAsc();
+
     Optional<MedioPago> findByCodigoIgnoreCaseAndActivoTrue(String codigo);
 
     Optional<MedioPago> findByIdAndActivoTrue(Long id);
