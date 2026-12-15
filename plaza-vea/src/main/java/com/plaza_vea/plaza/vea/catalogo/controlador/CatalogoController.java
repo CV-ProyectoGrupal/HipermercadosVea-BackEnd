@@ -14,7 +14,9 @@ import org.springframework.web.bind.annotation.RestController;
 import com.plaza_vea.plaza.vea.catalogo.dto.CategoriaDto;
 import com.plaza_vea.plaza.vea.catalogo.dto.ProductoDetalleDto;
 import com.plaza_vea.plaza.vea.catalogo.dto.ProductoListadoDto;
+import com.plaza_vea.plaza.vea.catalogo.dto.ServicioAdicionalDto;
 import com.plaza_vea.plaza.vea.catalogo.servicio.CatalogoService;
+import com.plaza_vea.plaza.vea.catalogo.servicio.ServicioAdicionalService;
 import com.plaza_vea.plaza.vea.geografia_tiendas.entidad.ModalidadEntrega;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -30,9 +32,12 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class CatalogoController {
 
     private final CatalogoService catalogoService;
+    private final ServicioAdicionalService servicioAdicionalService;
 
-    public CatalogoController(CatalogoService catalogoService) {
+    public CatalogoController(CatalogoService catalogoService,
+                              ServicioAdicionalService servicioAdicionalService) {
         this.catalogoService = catalogoService;
+        this.servicioAdicionalService = servicioAdicionalService;
     }
 
     @GetMapping("/categorias")
@@ -87,5 +92,14 @@ public class CatalogoController {
                                               @RequestParam Long distritoId,
                                               @RequestParam Long negocioId) {
         return catalogoService.modalidadesPermitidas(skuId, distritoId, negocioId);
+    }
+
+    @GetMapping("/skus/{skuId}/servicios")
+    @Operation(summary = "Listar servicios adicionales de un SKU",
+            description = "Devuelve garantias e instalacion activos del SKU con sus meses de vigencia. "
+                    + "Si se envia negocioId, calcula el precio usando porcentaje_sobre_precio.")
+    public List<ServicioAdicionalDto> servicios(@PathVariable Long skuId,
+                                                @RequestParam(required = false) Long negocioId) {
+        return servicioAdicionalService.listarPorSku(skuId, negocioId);
     }
 }
