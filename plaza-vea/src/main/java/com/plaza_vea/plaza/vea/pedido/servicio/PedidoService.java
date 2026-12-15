@@ -50,12 +50,14 @@ import com.plaza_vea.plaza.vea.pedido.dto.PedidoDetalleDto;
 import com.plaza_vea.plaza.vea.pedido.dto.PedidoEntradaDto;
 import com.plaza_vea.plaza.vea.pedido.dto.PedidoResumenDto;
 import com.plaza_vea.plaza.vea.pedido.dto.PedidoSeguimientoDto;
+import com.plaza_vea.plaza.vea.pedido.entidad.CodigoRecojo;
 import com.plaza_vea.plaza.vea.pedido.entidad.EstadoPedido;
 import com.plaza_vea.plaza.vea.pedido.entidad.Pedido;
 import com.plaza_vea.plaza.vea.pedido.entidad.PedidoEstadoHistorial;
 import com.plaza_vea.plaza.vea.pedido.entidad.PedidoGrupoEntrega;
 import com.plaza_vea.plaza.vea.pedido.entidad.PedidoLinea;
 import com.plaza_vea.plaza.vea.pedido.entidad.PedidoLineaDescuento;
+import com.plaza_vea.plaza.vea.pedido.repositorio.CodigoRecojoRepository;
 import com.plaza_vea.plaza.vea.pedido.repositorio.PedidoEstadoHistorialRepository;
 import com.plaza_vea.plaza.vea.pedido.repositorio.PedidoGrupoEntregaRepository;
 import com.plaza_vea.plaza.vea.pedido.repositorio.PedidoLineaDescuentoRepository;
@@ -110,6 +112,7 @@ public class PedidoService {
     private final PagoRepository pagoRepository;
     private final IntentoPagoRepository intentoPagoRepository;
     private final MedioPagoRepository medioPagoRepository;
+    private final CodigoRecojoRepository codigoRecojoRepository;
 
     public PedidoService(PedidoRepository pedidoRepository,
                          PedidoGrupoEntregaRepository grupoRepository,
@@ -133,7 +136,8 @@ public class PedidoService {
                          ProductoRepository productoRepository,
                          PagoRepository pagoRepository,
                          IntentoPagoRepository intentoPagoRepository,
-                         MedioPagoRepository medioPagoRepository) {
+                         MedioPagoRepository medioPagoRepository,
+                         CodigoRecojoRepository codigoRecojoRepository) {
         this.pedidoRepository = pedidoRepository;
         this.grupoRepository = grupoRepository;
         this.lineaRepository = lineaRepository;
@@ -157,6 +161,7 @@ public class PedidoService {
         this.pagoRepository = pagoRepository;
         this.intentoPagoRepository = intentoPagoRepository;
         this.medioPagoRepository = medioPagoRepository;
+        this.codigoRecojoRepository = codigoRecojoRepository;
     }
 
     // ------------------------------------------------------------------
@@ -279,10 +284,12 @@ public class PedidoService {
         Pedido pedido = pedidoRepository.findByNumero(numero)
                 .orElseThrow(() -> new BusinessException(ErrorCode.PEDIDO_NO_ENCONTRADO));
         exigirClientePropio(clienteId, pedido.getClienteId());
-        List<PedidoSeguimientoDto.GrupoDto> grupos = grupoRepository.findByPedidoId(pedido.getId())
-                .stream()
+        List<PedidoGrupoEntrega> gruposEntidad = grupoRepository.findByPedidoId(pedido.getId()).stream()
                 .sorted(java.util.Comparator.comparing(PedidoGrupoEntrega::getId))
-                .map(PedidoSeguimientoDto.GrupoDto::de)
+                .toList();
+        Map<Long, String> codigoPorGrupo = codigosDeRecojo(gruposEntidad);
+        List<PedidoSeguimientoDto.GrupoDto> grupos = gruposEntidad.stream()
+                .map(g -> PedidoSeguimientoDto.GrupoDto.de(g, codigoPorGrupo.get(g.getId())))
                 .toList();
         List<PedidoSeguimientoDto.HistorialDto> historial = historialRepository
                 .findByPedidoIdOrderByCreadoEnAsc(pedido.getId()).stream()
@@ -292,6 +299,21 @@ public class PedidoService {
                 .toList();
         return new PedidoSeguimientoDto(pedido.getId(), pedido.getNumero(), pedido.getEstado().name(),
                 pedido.getCreadoEn(), grupos, historial);
+    }
+
+    private Map<Long, String> codigosDeRecojo(List<PedidoGrupoEntrega> grupos) {
+        List<Long> recojoIds = grupos.stream()
+                .filter(g -> g.getModalidad() == ModalidadEntrega.recojo)
+                .map(PedidoGrupoEntrega::getId)
+                .toList();
+        if (recojoIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, String> porGrupo = new HashMap<>();
+        for (CodigoRecojo codigo : codigoRecojoRepository.findByGrupoIdInOrderByGeneradoEnDesc(recojoIds)) {
+            porGrupo.putIfAbsent(codigo.getGrupoId(), codigo.getCodigo());
+        }
+        return porGrupo;
     }
 
     // ------------------------------------------------------------------

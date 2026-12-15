@@ -75,7 +75,7 @@ public class PedidoController {
     @GetMapping("/{numero}/seguimiento")
     @Operation(summary = "Consultar seguimiento de mi pedido",
             description = "Estado del pedido, grupos de entrega e historial cronologico. "
-                    + "Solo accesible al cliente propietario. No incluye codigo de recojo por ahora.")
+                    + "Solo accesible al cliente propietario. Incluye codigoRecojo en grupos con modalidad recojo.")
     public PedidoSeguimientoDto seguimiento(@PathVariable String numero) {
         return pedidoService.seguimiento(numero, clienteActual.idActual());
     }

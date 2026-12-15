@@ -35,14 +35,20 @@ public record PedidoSeguimientoDto(
             LocalDate fechaProgramada,
             LocalTime horaInicio,
             LocalTime horaFin,
-            BigDecimal costoEnvio) {
+            BigDecimal costoEnvio,
+            String codigoRecojo) {
 
         public static GrupoDto de(PedidoGrupoEntrega grupo) {
+            return de(grupo, null);
+        }
+
+        public static GrupoDto de(PedidoGrupoEntrega grupo, String codigoRecojo) {
             return new GrupoDto(grupo.getId(), grupo.getPedidoId(), grupo.getVendedorId(),
                     grupo.getTiendaId(), grupo.getModalidad(), grupo.getEstado().name(),
                     grupo.getZonaId(), grupo.getDireccionTexto(), grupo.getLatitud(), grupo.getLongitud(),
                     grupo.getPuntoRecojoId(), grupo.getSlotId(), grupo.getFechaProgramada(),
-                    grupo.getHoraInicio(), grupo.getHoraFin(), grupo.getCostoEnvio());
+                    grupo.getHoraInicio(), grupo.getHoraFin(), grupo.getCostoEnvio(),
+                    codigoRecojo);
         }
     }
 
