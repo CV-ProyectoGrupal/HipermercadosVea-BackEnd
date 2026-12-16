@@ -11,6 +11,7 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnTransformer;
 
 /**
  * Cliente de la tienda. Se vincula con el usuario de Supabase por
@@ -42,6 +43,7 @@ public class Cliente {
 
     /** dni | ce | pasaporte | ruc */
     @Column(name = "tipo_documento")
+    @ColumnTransformer(write = "?::tipo_documento")
     private String tipoDocumento;
 
     @Column(name = "numero_documento")

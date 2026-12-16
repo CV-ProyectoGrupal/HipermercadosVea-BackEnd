@@ -17,6 +17,8 @@ public interface MedioPagoRepository extends JpaRepository<MedioPago, Long> {
 
     Optional<MedioPago> findByIdAndActivoTrue(Long id);
 
+    List<MedioPago> findByActivoTrueOrderByNombre();
+
     /** Regla de descuento vigente de un medio de pago para un negocio. */
     @Query("""
             select r from ReglaDescuentoMedioPago r
