@@ -1,12 +1,15 @@
 package com.plaza_vea.plaza.vea.cliente.servicio;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.plaza_vea.plaza.vea.cliente.entidad.Cliente;
+import com.plaza_vea.plaza.vea.cliente.entidad.DireccionCliente;
 import com.plaza_vea.plaza.vea.cliente.repositorio.ClienteRepository;
+import com.plaza_vea.plaza.vea.cliente.repositorio.DireccionClienteRepository;
 import com.plaza_vea.plaza.vea.transversal.error.BusinessException;
 import com.plaza_vea.plaza.vea.transversal.error.ErrorCode;
 
@@ -19,9 +22,12 @@ import com.plaza_vea.plaza.vea.transversal.error.ErrorCode;
 public class ClienteService {
 
     private final ClienteRepository clienteRepository;
+    private final DireccionClienteRepository direccionClienteRepository;
 
-    public ClienteService(ClienteRepository clienteRepository) {
+    public ClienteService(ClienteRepository clienteRepository,
+                          DireccionClienteRepository direccionClienteRepository) {
         this.clienteRepository = clienteRepository;
+        this.direccionClienteRepository = direccionClienteRepository;
     }
 
     /** Cliente del usuario del token; lo crea si aun no existe. */
@@ -63,6 +69,50 @@ public class ClienteService {
         cliente.setTelefono(limpiar(telefono));
         cliente.setFechaNacimiento(fechaNacimiento);
         return clienteRepository.save(cliente);
+    }
+
+    @Transactional(readOnly = true)
+    public List<DireccionCliente> listarDirecciones(Long clienteId) {
+        return direccionClienteRepository.findByClienteIdAndActivaTrueOrderByEsPredeterminadaDesc(clienteId);
+    }
+
+    @Transactional
+    public DireccionCliente crearDireccion(Long clienteId, String alias, String direccion,
+                                           String referencia, Long zonaId, boolean esPredeterminada) {
+        exigir(clienteId);
+        if (esPredeterminada) {
+            desmarcarPredeterminadas(clienteId);
+        }
+        DireccionCliente nueva = new DireccionCliente();
+        nueva.setClienteId(clienteId);
+        nueva.setAlias(limpiar(alias));
+        nueva.setDireccion(direccion.trim());
+        nueva.setReferencia(limpiar(referencia));
+        nueva.setZonaId(zonaId);
+        nueva.setEsPredeterminada(esPredeterminada);
+        nueva.setActiva(true);
+        return direccionClienteRepository.save(nueva);
+    }
+
+    @Transactional
+    public void eliminarDireccion(Long clienteId, Long direccionId) {
+        DireccionCliente direccion = direccionClienteRepository
+                .findByIdAndClienteIdAndActivaTrue(direccionId, clienteId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.VALIDACION, "la dirección no existe"));
+        direccion.setActiva(false);
+        direccion.setEsPredeterminada(false);
+        direccionClienteRepository.save(direccion);
+    }
+
+    private void desmarcarPredeterminadas(Long clienteId) {
+        List<DireccionCliente> direcciones = direccionClienteRepository
+                .findByClienteIdAndActivaTrueOrderByEsPredeterminadaDesc(clienteId);
+        for (DireccionCliente d : direcciones) {
+            if (d.isEsPredeterminada()) {
+                d.setEsPredeterminada(false);
+                direccionClienteRepository.save(d);
+            }
+        }
     }
 
     private String limpiar(String valor) {
