@@ -21,6 +21,9 @@ import com.plaza_vea.plaza.vea.catalogo.repositorio.CategoriaRepository;
 import com.plaza_vea.plaza.vea.catalogo.repositorio.ColeccionSkuRepository;
 import com.plaza_vea.plaza.vea.catalogo.repositorio.ProductoRepository;
 import com.plaza_vea.plaza.vea.catalogo.repositorio.SkuRepository;
+import com.plaza_vea.plaza.vea.geografia_tiendas.entidad.Tienda;
+import com.plaza_vea.plaza.vea.geografia_tiendas.repositorio.TiendaRepository;
+import com.plaza_vea.plaza.vea.geografia_tiendas.servicio.GeografiaService;
 import com.plaza_vea.plaza.vea.precios_promociones.dto.OfertaCondicionDto;
 import com.plaza_vea.plaza.vea.precios_promociones.dto.OfertaDto;
 import com.plaza_vea.plaza.vea.precios_promociones.dto.OfertaProductoDto;
@@ -46,12 +49,15 @@ public class OfertaService {
     private final CategoriaRepository categorias;
     private final ColeccionSkuRepository colecciones;
     private final MotorPrecios motorPrecios;
+    private final GeografiaService geografia;
+    private final TiendaRepository tiendas;
 
     public OfertaService(PromocionRepository promociones, PromocionAlcanceRepository alcances,
                          PromocionCondicionRepository condiciones, ProductoRepository productos,
                          SkuRepository skus, PrecioBaseRepository precios,
                          CategoriaRepository categorias, ColeccionSkuRepository colecciones,
-                         MotorPrecios motorPrecios) {
+                         MotorPrecios motorPrecios, GeografiaService geografia,
+                         TiendaRepository tiendas) {
         this.promociones = promociones;
         this.alcances = alcances;
         this.condiciones = condiciones;
@@ -61,9 +67,23 @@ public class OfertaService {
         this.categorias = categorias;
         this.colecciones = colecciones;
         this.motorPrecios = motorPrecios;
+        this.geografia = geografia;
+        this.tiendas = tiendas;
     }
 
     public List<OfertaDto> listar(Long negocioId) {
+        return listar(negocioId, null);
+    }
+
+    public List<OfertaDto> listar(Long negocioId, Long zonaId) {
+        Long tiendaId = null;
+        if (zonaId != null) {
+            geografia.exigirDistrito(zonaId);
+            tiendaId = tiendas.tiendasCubiertas(zonaId, negocioId).stream()
+                    .map(Tienda::getId)
+                    .findFirst()
+                    .orElse(null);
+        }
         Instant ahora = Instant.now();
         List<Promocion> vigentes = promociones.automaticas(ahora, negocioId);
         if (vigentes.isEmpty()) {
@@ -85,8 +105,8 @@ public class OfertaService {
         Map<Long, PrecioBase> precioPorSku = new LinkedHashMap<>();
         Map<Long, Set<Long>> coleccionesPorSku = new HashMap<>();
         if (!skuIds.isEmpty()) {
-            // Sin tienda, el repositorio devuelve solo precios generales del negocio.
-            precios.vigentes(skuIds, negocioId, null, ahora)
+            // Si tiendaId es null, el repositorio devuelve solo precios generales del negocio.
+            precios.vigentes(skuIds, negocioId, tiendaId, ahora)
                     .forEach(precio -> precioPorSku.putIfAbsent(precio.getSkuId(), precio));
             colecciones.findBySkuIdIn(skuIds).forEach(relacion -> coleccionesPorSku
                     .computeIfAbsent(relacion.getSkuId(), id -> new HashSet<>())

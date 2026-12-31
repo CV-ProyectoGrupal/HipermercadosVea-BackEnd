@@ -23,11 +23,13 @@ public class OfertaController {
 
     @GetMapping
     @Operation(summary = "Listar ofertas vigentes del negocio",
-            description = "Incluye productos por SKU con precios generales del negocio. "
+            description = "Incluye productos por SKU con precios del negocio o de la tienda que cubre zonaId "
+                    + "(si se indica un distrito con cobertura; en caso contrario usa precios generales). "
                     + "precioOferta es una referencia para una unidad aplicando solo esa promocion. "
                     + "Las condiciones se validan al cotizar el carrito; el monto fijo se reparte "
-                    + "entre las unidades alcanzadas en la compra. Sin filtro por zona.")
-    public List<OfertaDto> listar(@RequestParam Long negocioId) {
-        return ofertas.listar(negocioId);
+                    + "entre las unidades alcanzadas en la compra. Las promociones se filtran solo por negocioId.")
+    public List<OfertaDto> listar(@RequestParam Long negocioId,
+                                  @RequestParam(required = false) Long zonaId) {
+        return ofertas.listar(negocioId, zonaId);
     }
 }
