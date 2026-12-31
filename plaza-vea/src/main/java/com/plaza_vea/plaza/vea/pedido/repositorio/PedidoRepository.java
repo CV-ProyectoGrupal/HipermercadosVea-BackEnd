@@ -1,5 +1,7 @@
 package com.plaza_vea.plaza.vea.pedido.repositorio;
 
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -18,6 +20,25 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 
     /** Pedidos de un cliente, mas recientes primero. */
     Page<Pedido> findByClienteIdOrderByCreadoEnDesc(Long clienteId, Pageable pageable);
+
+    /** Listado admin: todos los pedidos, mas recientes primero. */
+    Page<Pedido> findAllByOrderByCreadoEnDesc(Pageable pageable);
+
+    /** Listado admin filtrado por estado. */
+    Page<Pedido> findByEstadoOrderByCreadoEnDesc(EstadoPedido estado, Pageable pageable);
+
+    long countByEstado(EstadoPedido estado);
+
+    @Query("""
+            select coalesce(sum(p.total), 0)
+              from Pedido p
+             where p.estado in :estados
+               and p.creadoEn >= :desde
+            """)
+    BigDecimal sumTotalByEstadoInAndCreadoEnAfter(@Param("estados") java.util.List<EstadoPedido> estados,
+                                                  @Param("desde") Instant desde);
+
+    long countByCreadoEnAfter(Instant desde);
 
     /**
      * Cambio de estado condicionado: solo si esta en el estado esperado.

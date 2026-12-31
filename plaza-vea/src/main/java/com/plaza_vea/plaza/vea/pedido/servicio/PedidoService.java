@@ -575,4 +575,106 @@ public class PedidoService {
     private String nombreDeTienda(Long tiendaId) {
         return tiendaRepository.findById(tiendaId).map(t -> t.getNombre()).orElse(null);
     }
+
+    // ------------------------------------------------------------------
+    // Admin
+    // ------------------------------------------------------------------
+
+    @Transactional(readOnly = true)
+    public Page<PedidoResumenDto> listarTodos(String estado, Pageable pageable) {
+        Page<Pedido> page;
+        if (estado != null && !estado.isBlank()) {
+            EstadoPedido estadoPedido = parseEstado(estado);
+            page = pedidoRepository.findByEstadoOrderByCreadoEnDesc(estadoPedido, pageable);
+        } else {
+            page = pedidoRepository.findAllByOrderByCreadoEnDesc(pageable);
+        }
+        return page.map(this::resumen);
+    }
+
+    @Transactional(readOnly = true)
+    public PedidoDetalleDto detalleAdmin(String numero) {
+        Pedido pedido = pedidoRepository.findByNumero(numero)
+                .orElseThrow(() -> new BusinessException(ErrorCode.PEDIDO_NO_ENCONTRADO));
+        return detalleCompleto(pedido);
+    }
+
+    @Transactional
+    public PedidoDetalleDto cambiarEstado(String numero, String nuevoEstado, String comentario, Long actorClienteId) {
+        Pedido pedido = pedidoRepository.findByNumero(numero)
+                .orElseThrow(() -> new BusinessException(ErrorCode.PEDIDO_NO_ENCONTRADO));
+        EstadoPedido destino = parseEstado(nuevoEstado);
+        EstadoPedido origen = pedido.getEstado();
+        if (origen == destino) {
+            return detalleCompleto(pedido);
+        }
+        validarTransicion(origen, destino);
+
+        int actualizados = pedidoRepository.cambiarEstado(pedido.getId(), origen, destino);
+        if (actualizados == 0) {
+            throw new BusinessException(ErrorCode.CONFLICTO_CONCURRENCIA,
+                    "el pedido cambió de estado, recarga e intenta de nuevo");
+        }
+        pedido.setEstado(destino);
+        String nota = (comentario == null || comentario.isBlank())
+                ? "Estado actualizado por administrador"
+                : comentario.trim();
+        if (actorClienteId != null) {
+            nota = nota + " (actor clienteId=" + actorClienteId + ")";
+        }
+        registrarHistorial(pedido.getId(), origen.name(), destino.name(), nota);
+        return detalleCompleto(pedido);
+    }
+
+    @Transactional(readOnly = true)
+    public com.plaza_vea.plaza.vea.pedido.dto.AdminDashboardDto resumenDashboard() {
+        Instant inicioDia = LocalDate.now().atStartOfDay().atZone(java.time.ZoneId.systemDefault()).toInstant();
+        Map<String, Long> porEstado = new LinkedHashMap<>();
+        for (EstadoPedido e : EstadoPedido.values()) {
+            porEstado.put(e.name(), pedidoRepository.countByEstado(e));
+        }
+        long total = pedidoRepository.count();
+        long hoy = pedidoRepository.countByCreadoEnAfter(inicioDia);
+        BigDecimal ventasHoy = pedidoRepository.sumTotalByEstadoInAndCreadoEnAfter(
+                List.of(EstadoPedido.pagado, EstadoPedido.en_preparacion, EstadoPedido.listo_para_despacho,
+                        EstadoPedido.listo_para_recojo, EstadoPedido.en_camino, EstadoPedido.entregado),
+                inicioDia);
+        List<PedidoResumenDto> recientes = pedidoRepository.findAllByOrderByCreadoEnDesc(
+                        org.springframework.data.domain.PageRequest.of(0, 8))
+                .map(this::resumen)
+                .getContent();
+        return new com.plaza_vea.plaza.vea.pedido.dto.AdminDashboardDto(total, hoy,
+                ventasHoy == null ? Dinero.cero() : Dinero.redondear(ventasHoy), porEstado, recientes);
+    }
+
+    private EstadoPedido parseEstado(String estado) {
+        try {
+            return EstadoPedido.valueOf(estado.trim().toLowerCase());
+        } catch (Exception e) {
+            throw new BusinessException(ErrorCode.VALIDACION, "estado de pedido inválido: " + estado);
+        }
+    }
+
+    private void validarTransicion(EstadoPedido origen, EstadoPedido destino) {
+        // Transiciones operativas permitidas (matriz simple y explícita).
+        boolean ok = switch (origen) {
+            case creado, pago_pendiente -> destino == EstadoPedido.pagado
+                    || destino == EstadoPedido.cancelado
+                    || destino == EstadoPedido.pago_rechazado;
+            case pagado -> destino == EstadoPedido.en_preparacion || destino == EstadoPedido.cancelado;
+            case en_preparacion -> destino == EstadoPedido.listo_para_despacho
+                    || destino == EstadoPedido.listo_para_recojo
+                    || destino == EstadoPedido.cancelado;
+            case listo_para_despacho -> destino == EstadoPedido.en_camino || destino == EstadoPedido.cancelado;
+            case listo_para_recojo -> destino == EstadoPedido.entregado || destino == EstadoPedido.cancelado;
+            case en_camino -> destino == EstadoPedido.entregado || destino == EstadoPedido.devuelto;
+            case entregado -> destino == EstadoPedido.devuelto;
+            case pago_rechazado -> destino == EstadoPedido.pago_pendiente || destino == EstadoPedido.cancelado;
+            case cancelado, devuelto -> false;
+        };
+        if (!ok) {
+            throw new BusinessException(ErrorCode.TRANSICION_NO_PERMITIDA,
+                    "no se puede pasar de " + origen + " a " + destino);
+        }
+    }
 }
